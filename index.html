@@ -5,77 +5,77 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🚗 FIX IT UP - LIVE DASHBOARD</title>
     <style>
-        body { background-color: #0f111a; color: #e1e4ea; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
-        .login-box { background: #1a1b26; padding: 30px; border-radius: 10px; border: 1px solid #7aa2f7; text-align: center; margin-top: 100px; width: 300px; }
-        input { padding: 10px; border-radius: 5px; border: none; margin-bottom: 10px; width: 80%; }
-        button { padding: 10px 20px; background: #7aa2f7; border: none; color: white; border-radius: 5px; cursor: pointer; }
-        .grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; width: 100%; max-width: 1000px; }
-        .card { background: #1a1b26; padding: 20px; border-radius: 10px; border: 1px solid #24283b; margin-top: 20px; }
+        body { background-color: #0f111a; color: #e1e4ea; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; }
+        .header { text-align: center; padding: 20px; background: linear-gradient(135deg, #1f2335, #161925); border-radius: 12px; border: 1px solid #ff9e3b; box-shadow: 0 4px 15px rgba(0,0,0,0.5); margin-bottom: 25px; }
+        h1 { margin: 0; color: #ff9e3b; font-size: 24px; letter-spacing: 1px; }
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .card { background: #1a1b26; border-radius: 10px; padding: 20px; border: 1px solid #24283b; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+        .card:hover { transform: translateY(-3px); border-color: #7aa2f7; }
+        .username { font-size: 20px; font-weight: bold; color: #7aa2f7; border-bottom: 1px solid #24283b; padding-bottom: 8px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .stat-line { display: flex; justify-content: space-between; margin: 10px 0; font-size: 15px; }
+        .stat-val { font-weight: bold; color: #7ccdf4; }
+        .time-stamp { font-size: 11px; color: #565f89; text-align: right; margin-top: 15px; }
+        .offline-text { color: #f7768e; font-size: 14px; font-weight: normal; }
+        .card.offline { border: 1px solid #f7768e; background: #1f141a; }
+        .card.offline .username { color: #f7768e; border-bottom: 1px solid #f7768e; }
     </style>
 </head>
 <body>
 
-    <!-- ส่วนล็อกอิน -->
-    <div id="login-section" class="login-box">
-        <h3>ใส่รหัส Key ของคุณ</h3>
-        <input type="text" id="keyInput" placeholder="ตัวอย่าง: PC1 หรือ PC2">
-        <br>
-        <button onclick="login()">เข้าสู่ระบบ</button>
+    <div class="header">
+        <h1>📊 FIX IT UP! LIVE MONITORING SYSTEM</h1>
     </div>
 
-    <!-- ส่วนแสดงผลข้อมูล -->
-    <div id="dashboard" style="display:none; width: 100%; text-align: center;">
-        <h2 id="keyDisplay" style="color: #ff9e3b;"></h2>
-        <div id="grid" class="grid-container"></div>
-        <br>
-        <button onclick="location.reload()" style="background:#f7768e;">ออกจากระบบ</button>
+    <div class="grid-container" id="dashboard">
+        <p style="text-align:center; width:100%;">⏳ กำลังโหลดข้อมูลจากฐานข้อมูล...</p>
     </div>
 
     <script>
-        let currentKey = "";
-        
-        function login() {
-            currentKey = document.getElementById('keyInput').value;
-            if (currentKey) {
-                document.getElementById('login-section').style.display = 'none';
-                document.getElementById('dashboard').style.display = 'block';
-                document.getElementById('keyDisplay').innerText = "ข้อมูลของ: " + currentKey;
-                updateDashboard();
-                setInterval(updateDashboard, 3000); // รีเฟรชทุก 3 วิ
-            }
-        }
+        const jsonUrl = "https://fix-it-up-95c6b-default-rtdb.firebaseio.com/.json";
 
         function updateDashboard() {
-            if (!currentKey) return;
-            
-            // ดึงข้อมูลจากห้องของ Key นั้นๆ
-            fetch(`https://fix-it-up-95c6b-default-rtdb.firebaseio.com/${currentKey}.json`)
-            .then(res => res.json())
-            .then(data => {
-                const grid = document.getElementById('grid');
-                grid.innerHTML = '';
-                
-                if (!data) {
-                    grid.innerHTML = "<p style='color:white;'>ยังไม่มีข้อมูลส่งมาจาก Roblox ในรหัสนี้</p>";
+            fetch(jsonUrl)
+            .then(response => response.json())
+            .then(allData => {
+                const dashboard = document.getElementById('dashboard');
+                if (!allData) {
+                    dashboard.innerHTML = '<p style="text-align:center; width:100%;">⏳ ตัวเกมยังไม่ได้ยิงข้อมูลเข้ามา...</p>';
                     return;
                 }
+                
+                dashboard.innerHTML = ''; 
+                const currentSeconds = Math.floor(Date.now() / 1000);
+                
+                for (let accountName in allData) {
+                    const account = allData[accountName];
+                    const lastSeen = account.timestamp || 0;
+                    
+                    const isOnline = (currentSeconds - lastSeen) <= 15;
+                    
+                    const statusIcon = isOnline ? "🟢" : "🔴";
+                    const statusText = isOnline ? "" : "<span class='offline-text'>หลุด / ไม่ได้อยู่ในแมพ</span>";
+                    const cardClass = isOnline ? "card" : "card offline";
 
-                for (let name in data) {
-                    const acc = data[name];
-                    grid.innerHTML += `
-                        <div class="card">
-                            <h4 style="color:#7aa2f7; margin-top:0;">${name}</h4>
-                            <p>💰 เงิน: ${Number(acc.money || 0).toLocaleString()} €</p>
-                            <p>🚗 ขายแล้ว: ${acc.carsSold || 0} คัน</p>
-                            <p>🛣️ ระยะทาง: ${acc.kms || 0} KMs</p>
-                        </div>`;
+                    const card = document.createElement('div');
+                    card.className = cardClass;
+                    card.innerHTML = `
+                        <div class="username">
+                            <span>${statusIcon} ${accountName}</span>
+                            ${statusText}
+                        </div>
+                        <div class="stat-line"><span>💰 เงินในตัว:</span> <span class="stat-val">${Number(account.money || 0).toLocaleString()} €</span></div>
+                        <div class="stat-line"><span>🚗 ขายรถแล้ว:</span> <span class="stat-val" style="color:#bb9af3;">${account.carsSold || 0} คัน</span></div>
+                        <div class="stat-line"><span>🛣️ ระยะทางขับ:</span> <span class="stat-val" style="color:#9ece6a;">${account.kms || 0} KMs</span></div>
+                        <div class="time-stamp">ข้อมูลส่งมาล่าสุด: ${account.lastUpdate || '-'}</div>
+                    `;
+                    dashboard.appendChild(card);
                 }
             })
-            .catch(err => {
-                console.error("Error:", err);
-                document.getElementById('grid').innerHTML = "<p>เกิดข้อผิดพลาดในการโหลดข้อมูล</p>";
-            });
+            .catch(err => console.log(err));
         }
+
+        updateDashboard();
+        setInterval(updateDashboard, 3000); 
     </script>
 </body>
 </html>
