@@ -1,56 +1,26 @@
-<!DOCTYPE html>
-<html lang="th">
-<head>
-    <meta charset="UTF-8">
-    <title>🚗 Login Dashboard</title>
-    <style>
-        body { background: #0f111a; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 50px; }
-        .login-box { background: #1a1b26; padding: 30px; border-radius: 10px; border: 1px solid #7aa2f7; text-align: center; }
-        input { padding: 10px; border-radius: 5px; border: none; margin-bottom: 10px; width: 200px; }
-        button { padding: 10px 20px; background: #7aa2f7; border: none; color: white; border-radius: 5px; cursor: pointer; }
-    </style>
-</head>
-<body>
-    <div id="login-section" class="login-box">
-        <h3>ใส่รหัสผ่านเพื่อดูจอ</h3>
-        <input type="password" id="keyInput" placeholder="รหัส Key...">
-        <br>
-        <button onclick="login()">เข้าสู่ระบบ</button>
-    </div>
-
-    <div id="dashboard" style="display:none; width: 100%;">
-        <h2 id="keyDisplay"></h2>
-        <div id="grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;"></div>
-    </div>
-
-    <script>
-        let currentKey = "";
-        function login() {
-            currentKey = document.getElementById('keyInput').value;
-            if (currentKey) {
-                document.getElementById('login-section').style.display = 'none';
-                document.getElementById('dashboard').style.display = 'block';
-                updateDashboard();
-                setInterval(updateDashboard, 3000);
-            }
+function updateDashboard() {
+    // ดึงข้อมูลจากห้องของ Key นั้นโดยเฉพาะ
+    fetch(`https://fix-it-up-95c6b-default-rtdb.firebaseio.com/${currentKey}.json`)
+    .then(res => res.json())
+    .then(data => {
+        console.log("Data from Firebase:", data); // ดูใน F12 (Console) ว่าได้ข้อมูลไหม
+        const grid = document.getElementById('grid');
+        grid.innerHTML = '';
+        
+        if (!data) {
+            grid.innerHTML = "<p>ไม่พบข้อมูลในรหัสนี้ (ลองเช็กว่า Roblox ส่ง Key ถูกไหม)</p>";
+            return;
         }
 
-        function updateDashboard() {
-            fetch(`https://fix-it-up-95c6b-default-rtdb.firebaseio.com/${currentKey}.json`)
-            .then(res => res.json())
-            .then(data => {
-                const grid = document.getElementById('grid');
-                grid.innerHTML = '';
-                for (let name in data) {
-                    const acc = data[name];
-                    grid.innerHTML += `
-                        <div style="background:#1a1b26; padding:20px; border-radius:10px; border:1px solid #24283b;">
-                            <h4>${name}</h4>
-                            <p>💰 เงิน: ${Number(acc.money).toLocaleString()} €</p>
-                        </div>`;
-                }
-            });
+        for (let name in data) {
+            const acc = data[name];
+            grid.innerHTML += `
+                <div style="background:#1a1b26; padding:20px; border-radius:10px; border:1px solid #7aa2f7;">
+                    <h4>${name}</h4>
+                    <p>💰 เงิน: ${Number(acc.money || 0).toLocaleString()} €</p>
+                    <p>🚗 ขายแล้ว: ${acc.carsSold || 0} คัน</p>
+                    <p>🛣️ ระยะทาง: ${acc.kms || 0} KMs</p>
+                </div>`;
         }
-    </script>
-</body>
-</html>
+    });
+}
