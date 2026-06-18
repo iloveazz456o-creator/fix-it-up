@@ -1,35 +1,81 @@
-<script>
-    let currentKey = "";
-    function login() {
-        currentKey = document.getElementById('keyInput').value;
-        if (currentKey) {
-            document.getElementById('login-section').style.display = 'none';
-            document.getElementById('dashboard').style.display = 'block';
-            updateDashboard();
-            setInterval(updateDashboard, 3000);
-        }
-    }
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚗 FIX IT UP - LIVE DASHBOARD</title>
+    <style>
+        body { background-color: #0f111a; color: #e1e4ea; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        .login-box { background: #1a1b26; padding: 30px; border-radius: 10px; border: 1px solid #7aa2f7; text-align: center; margin-top: 100px; width: 300px; }
+        input { padding: 10px; border-radius: 5px; border: none; margin-bottom: 10px; width: 80%; }
+        button { padding: 10px 20px; background: #7aa2f7; border: none; color: white; border-radius: 5px; cursor: pointer; }
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; width: 100%; max-width: 1000px; }
+        .card { background: #1a1b26; padding: 20px; border-radius: 10px; border: 1px solid #24283b; margin-top: 20px; }
+    </style>
+</head>
+<body>
 
-    function updateDashboard() {
-        fetch(`https://fix-it-up-95c6b-default-rtdb.firebaseio.com/${currentKey}.json`)
-        .then(res => res.json())
-        .then(data => {
-            const grid = document.getElementById('grid');
-            grid.innerHTML = '';
-            if (!data) {
-                grid.innerHTML = "<p>ไม่พบข้อมูลในรหัสนี้ ลองเช็กว่า Roblox ส่งข้อมูลเข้าห้องชื่อนี้หรือยัง</p>";
-                return;
+    <!-- ส่วนล็อกอิน -->
+    <div id="login-section" class="login-box">
+        <h3>ใส่รหัส Key ของคุณ</h3>
+        <input type="text" id="keyInput" placeholder="ตัวอย่าง: PC1 หรือ PC2">
+        <br>
+        <button onclick="login()">เข้าสู่ระบบ</button>
+    </div>
+
+    <!-- ส่วนแสดงผลข้อมูล -->
+    <div id="dashboard" style="display:none; width: 100%; text-align: center;">
+        <h2 id="keyDisplay" style="color: #ff9e3b;"></h2>
+        <div id="grid" class="grid-container"></div>
+        <br>
+        <button onclick="location.reload()" style="background:#f7768e;">ออกจากระบบ</button>
+    </div>
+
+    <script>
+        let currentKey = "";
+        
+        function login() {
+            currentKey = document.getElementById('keyInput').value;
+            if (currentKey) {
+                document.getElementById('login-section').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                document.getElementById('keyDisplay').innerText = "ข้อมูลของ: " + currentKey;
+                updateDashboard();
+                setInterval(updateDashboard, 3000); // รีเฟรชทุก 3 วิ
             }
-            for (let name in data) {
-                const acc = data[name];
-                grid.innerHTML += `
-                    <div style="background:#1a1b26; padding:20px; border-radius:10px; border:1px solid #7aa2f7; margin-bottom:10px;">
-                        <h4 style="color:#7aa2f7;">${name}</h4>
-                        <p>💰 เงิน: ${Number(acc.money || 0).toLocaleString()} €</p>
-                        <p>🚗 ขายแล้ว: ${acc.carsSold || 0} คัน</p>
-                        <p>🛣️ ระยะทาง: ${acc.kms || 0} KMs</p>
-                    </div>`;
-            }
-        });
-    }
-</script>
+        }
+
+        function updateDashboard() {
+            if (!currentKey) return;
+            
+            // ดึงข้อมูลจากห้องของ Key นั้นๆ
+            fetch(`https://fix-it-up-95c6b-default-rtdb.firebaseio.com/${currentKey}.json`)
+            .then(res => res.json())
+            .then(data => {
+                const grid = document.getElementById('grid');
+                grid.innerHTML = '';
+                
+                if (!data) {
+                    grid.innerHTML = "<p style='color:white;'>ยังไม่มีข้อมูลส่งมาจาก Roblox ในรหัสนี้</p>";
+                    return;
+                }
+
+                for (let name in data) {
+                    const acc = data[name];
+                    grid.innerHTML += `
+                        <div class="card">
+                            <h4 style="color:#7aa2f7; margin-top:0;">${name}</h4>
+                            <p>💰 เงิน: ${Number(acc.money || 0).toLocaleString()} €</p>
+                            <p>🚗 ขายแล้ว: ${acc.carsSold || 0} คัน</p>
+                            <p>🛣️ ระยะทาง: ${acc.kms || 0} KMs</p>
+                        </div>`;
+                }
+            })
+            .catch(err => {
+                console.error("Error:", err);
+                document.getElementById('grid').innerHTML = "<p>เกิดข้อผิดพลาดในการโหลดข้อมูล</p>";
+            });
+        }
+    </script>
+</body>
+</html>
