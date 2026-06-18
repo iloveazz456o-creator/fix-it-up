@@ -1,26 +1,35 @@
-function updateDashboard() {
-    // ดึงข้อมูลจากห้องของ Key นั้นโดยเฉพาะ
-    fetch(`https://fix-it-up-95c6b-default-rtdb.firebaseio.com/${currentKey}.json`)
-    .then(res => res.json())
-    .then(data => {
-        console.log("Data from Firebase:", data); // ดูใน F12 (Console) ว่าได้ข้อมูลไหม
-        const grid = document.getElementById('grid');
-        grid.innerHTML = '';
-        
-        if (!data) {
-            grid.innerHTML = "<p>ไม่พบข้อมูลในรหัสนี้ (ลองเช็กว่า Roblox ส่ง Key ถูกไหม)</p>";
-            return;
+<script>
+    let currentKey = "";
+    function login() {
+        currentKey = document.getElementById('keyInput').value;
+        if (currentKey) {
+            document.getElementById('login-section').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            updateDashboard();
+            setInterval(updateDashboard, 3000);
         }
+    }
 
-        for (let name in data) {
-            const acc = data[name];
-            grid.innerHTML += `
-                <div style="background:#1a1b26; padding:20px; border-radius:10px; border:1px solid #7aa2f7;">
-                    <h4>${name}</h4>
-                    <p>💰 เงิน: ${Number(acc.money || 0).toLocaleString()} €</p>
-                    <p>🚗 ขายแล้ว: ${acc.carsSold || 0} คัน</p>
-                    <p>🛣️ ระยะทาง: ${acc.kms || 0} KMs</p>
-                </div>`;
-        }
-    });
-}
+    function updateDashboard() {
+        fetch(`https://fix-it-up-95c6b-default-rtdb.firebaseio.com/${currentKey}.json`)
+        .then(res => res.json())
+        .then(data => {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            if (!data) {
+                grid.innerHTML = "<p>ไม่พบข้อมูลในรหัสนี้ ลองเช็กว่า Roblox ส่งข้อมูลเข้าห้องชื่อนี้หรือยัง</p>";
+                return;
+            }
+            for (let name in data) {
+                const acc = data[name];
+                grid.innerHTML += `
+                    <div style="background:#1a1b26; padding:20px; border-radius:10px; border:1px solid #7aa2f7; margin-bottom:10px;">
+                        <h4 style="color:#7aa2f7;">${name}</h4>
+                        <p>💰 เงิน: ${Number(acc.money || 0).toLocaleString()} €</p>
+                        <p>🚗 ขายแล้ว: ${acc.carsSold || 0} คัน</p>
+                        <p>🛣️ ระยะทาง: ${acc.kms || 0} KMs</p>
+                    </div>`;
+            }
+        });
+    }
+</script>
